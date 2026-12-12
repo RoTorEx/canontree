@@ -8,6 +8,7 @@ License: MIT
 ## Why CanonTree exists
 
 Monolithic `SPEC.md` / `PRD.md` files either rot out of sync with code or flood AI coding agent context windows on every turn. CanonTree splits product truth into domain-scoped Markdown files (`business/<scope>/*.md`) with `owns_code` front matter, typed `## Law:` and `## State:` blocks, screen bindings, and explicit `[trigger + guard] -> target` transitions:
+- Cut total agent tokens by 56.8% and cumulative multi-turn tool context by 73.6% in a 12-run A/B on one iOS app codebase (3 question tasks x 2 models, before/after), with answer accuracy unchanged at 15/15.
 - Enforces 10 structural, reachability, screen-coverage, and `git diff` owned-code co-change invariants in milliseconds (`canontree check --diff`).
 - Exposes a JSON-RPC 2.0 stdio MCP server with a tool catalog under 2 KB (`canontree mcp`) with 4 targeted read-only tools (`canon_overview`, `canon_scope`, `canon_state`, `canon_owner`).
 - Serves an offline dark horizontal mindmap (`Tree Map`) and 3-column state-machine stepper (`Step Flow`) with live HTML/PNG/SVG screen previews on `127.0.0.1`.

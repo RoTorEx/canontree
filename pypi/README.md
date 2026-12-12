@@ -15,6 +15,8 @@
 
 ## The Problem: Why Specs Break in Agentic Coding
 
+CanonTree grew out of a sprawl of spec files and rules that piled up while its author was building an iOS app with coding agents.
+
 When teams build real products with **Claude Code, OpenAI Codex, Cursor, Windsurf, or Gemini CLI**, product truth usually dies in one of two ways:
 
 1. **The Monolithic `SPEC.md` Context Bomb** — Putting every business rule, edge case, and user story into one giant `BUSINESS.md` or `PRD.md` forces every agent turn to ingest tens of thousands of irrelevant tokens. After context compaction ("agent amnesia"), agents hallucinate rules from neighboring domains and silently break invariants.
@@ -73,6 +75,23 @@ Honest limits:
 - CanonTree reads only its own Markdown grammar. There is no importer or adapter for Spec Kit, OpenSpec, or Kiro files yet.
 - Rule 10 proves the owning contract changed in the same diff. It does not prove the new wording is right; a human or reviewing agent still has to read it.
 - It models user-facing states and rules. It is not a model checker for your code.
+
+---
+
+## Measured Agent Context Savings (A/B on One Codebase)
+
+Measured on the production iOS app codebase CanonTree grew out of (**123 states, 63 laws, 240 screens**), before and after moving from a monolithic specification plus user-story board (`~800 KB`) to scoped contracts (`192 KB` across 11 scopes). The suite is **3 product-rule question tasks × 2 models × before/after = 12 runs**, one run each. It was run with the Node prototype CanonTree grew out of, before the MCP server existed, so it measures the scoped-contract layout rather than the `canontree mcp` tools.
+
+| Model / Agent Harness | Metric | Monolithic Spec (`before`) | Scoped Contracts (`after`) | Delta |
+| --- | --- | ---: | ---: | ---: |
+| **Qwen (`qwen4-max`)** | Total tokens across the 3 tasks | `501,076` | `216,544` | **-56.8%** |
+| **Qwen (`qwen4-max`)** | Wall-clock completion time | `110.5 s` | `67.6 s` | **-38.8%** |
+| **Qwen (`qwen4-max`)** | File / search tool calls | `22` | `14` | **-36.4%** |
+| **Kimi (`kimi-code`)** | Cumulative multi-turn tool context | `950.7 KB` | `250.9 KB` | **-73.6%** |
+| **Kimi (`kimi-code`)** | Raw tool payload read | `414.9 KB` | `142.7 KB` | **-65.6%** |
+| **Both models** | Answer accuracy on 15 checked facts | `15/15` | `15/15` | **no change** |
+
+Accuracy was already perfect before, so this shows a cost and speed gain, not an accuracy gain. The sample is small; treat the numbers as directional and measure on your own repository.
 
 ---
 
