@@ -21,6 +21,7 @@ flows (`BUSINESS.md` + `business/<scope>/*.md`) directly to owned source files
    canontree check
    canontree check --diff
    ```
+   - `canontree check` validates the graph. `canontree check --diff` also checks whether changes to owned code include the relevant business contract.
 
 ## Key commands
 

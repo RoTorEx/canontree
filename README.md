@@ -1,6 +1,20 @@
 # CanonTree
 
-**Turn scoped Markdown business rules and user flows into a CI-verified state graph, built-in `stdio` MCP server, and interactive screen map for AI coding agents and product owners.**
+CanonTree checks the business rules and user flows in your Markdown files.
+Run it in CI to catch unreachable screens and changes to code whose contract
+was left behind. Explore the same graph in a browser or query it from an
+AI coding agent over [MCP](#mcp-server-for-claude-code-codex--cursor).
+
+With Git and stable Rust, try the sample veterinary clinic before writing a contract.
+
+```sh
+git clone https://github.com/RoTorEx/canontree.git
+cd canontree
+cargo run --locked -- check --root examples/vet-clinic
+```
+
+The check validates the example without launching a server.
+[Install the CLI](#install) or [start your own graph](#60-second-quickstart).
 
 [![CI](https://github.com/RoTorEx/canontree/actions/workflows/ci.yml/badge.svg)](https://github.com/RoTorEx/canontree/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
