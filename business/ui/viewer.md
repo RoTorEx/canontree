@@ -12,6 +12,7 @@ owns_code:
 - **Rules:**
   - `/screens/<file>` canonicalizes both the board directory and requested file path, rejecting `..` or symlink escapes outside the board directory with HTTP `404`.
   - All viewer rendering uses embedded zero-CDN vanilla HTML/CSS/SVG so it works completely offline and inside air-gapped sandboxes.
+  - Local law links can open only referenced text documents inside the canonical workspace. Missing targets, unknown fragments and escapes return 404. Treat Markdown content and HTML as inert text.
   - Every HTTP/1.1 connection drains request headers through the blank line before sending the response and closing the socket.
 
 ## State: `ui.tree-map`
@@ -47,7 +48,9 @@ owns_code:
 - **User sees:** Scaled live HTML or PNG/SVG screen frame preview, `User sees` copy, attached `Laws` accordion, bullet `Rules`, source `file:line`, and clickable incoming/outgoing transitions.
 - **Rules:**
   - Live SSE `/events` refreshes the map automatically whenever an agent edits any `BUSINESS.md`, `business/<scope>/*.md`, or screen asset on disk.
+  - Both law panels support keyboard-accessible inline links. Resolve relative paths and heading or line fragments from the declaring contract. Permit HTTPS, leave other schemes and inline code inert, and keep graph selection in the original tab.
   - A state with several screens shows one pill per screen, labelled with the screen id exactly as the contract writes it.
 - **Transitions:**
+  - `open law link` -> `ui.inspector` : keep the selected state while opening the document in another tab
   - `tap target state` -> `ui.inspector` : navigate directly to target state
   - `tap canvas` -> `ui.tree-map` : pan or select another branch in mindmap view

@@ -47,6 +47,7 @@ owns_code:
 - **Laws:** `graph.ten-invariants`
 - **User sees:** `CanonTree self-test: 22 cases pass` confirming every parser and validator rule catches its targeted failure mode.
 - **Rules:**
+  - The baseline preserves inline law links and the declaring contract path for the viewer.
   - Exercises positive baseline plus synthetic mutations covering Rules 1 through 10 without touching user files.
 - **Transitions:**
   - `system` -> `graph.validation` : proceed to workspace validation after self-tests pass

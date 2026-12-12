@@ -85,6 +85,8 @@ ul.rules li { margin:5px 0; color:#e5e5ea; line-height:1.45; }
 .trans .g { color:var(--later); font-size:11.5px; }
 .trans .e { color:var(--mut); font-size:11.5px; }
 .law { border:1px solid var(--line); border-radius:12px; padding:8px 11px; margin:6px 0; background:var(--bg); }
+.law a { color:var(--in); text-underline-offset:2px; overflow-wrap:anywhere; }
+.law a:focus-visible { outline:2px solid var(--in); outline-offset:2px; }
 .law.chg { border-color:var(--chg); }
 .problems { background:#2a1210; border:1px solid #6b2a22; border-radius:12px; padding:8px 10px; margin-bottom:10px; }
 .problems li { font-family: ui-monospace, Menlo, monospace; font-size:11px; }
@@ -149,6 +151,38 @@ code { font-family: ui-monospace, Menlo, monospace; font-size:11.5px; background
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const code = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  function lawHref(law, target) {
+    if (/[\\\x00-\x1f]/.test(target)) return null;
+    try {
+      if (/^https:\/\/[^/]/i.test(target)) {
+        const url = new URL(target);
+        return url.username || url.password ? null : url.href;
+      }
+      const [raw, fragment] = target.split('#');
+      const path = decodeURIComponent(raw);
+      if (path.startsWith('/') || /[:?\\\x00-\x1f]/.test(path)) return null;
+      let depth = law.file.split('/').length - 1;
+      for (const part of path.split('/')) {
+        if (part === '..') depth--;
+        else if (part && part !== '.') depth++;
+        if (depth < 0) return null;
+      }
+      return '/law-document/' + encodeURIComponent(law.id) + '/' + encodeURIComponent(target)
+        + (fragment ? '#' + fragment : '');
+    } catch { return null; }
+  }
+
+  function lawRule(law, text) {
+    let html = '', start = 0;
+    for (const m of text.matchAll(/`([^`]+)`|(?<!!)\[([^\]\n]+)\]\(([^\s()]+)\)/g)) {
+      html += esc(text.slice(start, m.index));
+      const href = m[3] && lawHref(law, m[3]);
+      html += href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + code(m[2]) + '</a>' : code(m[0]);
+      start = m.index + m[0].length;
+    }
+    return html + esc(text.slice(start));
+  }
 
   const params = new URLSearchParams(location.search);
   if (params.get('mode') === 'flow' || params.get('mode') === 'tree') mode = params.get('mode');
@@ -475,7 +509,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size:11.5px; background
     if (lawsOpen) {
       html += '<h2>Foundation Laws (' + map.laws.length + ')</h2><p class="meta">Domain invariants shared across states.</p>';
       for (const law of map.laws.filter((l) => !query || (l.id + ' ' + l.title + ' ' + l.rules.join(' ')).toLowerCase().includes(query)))
-        html += '<div class="law' + (law.changed ? ' chg' : '') + '"><b>' + esc(law.title) + '</b> <div class="where">' + esc(law.id) + ' · ' + esc(law.file) + ':' + law.line + (law.changed ? ' · CHANGED' : '') + '</div><ul class="rules">' + law.rules.map((r) => '<li>' + code(r) + '</li>').join('') + '</ul></div>';
+        html += '<div class="law' + (law.changed ? ' chg' : '') + '"><b>' + esc(law.title) + '</b> <div class="where">' + esc(law.id) + ' · ' + esc(law.file) + ':' + law.line + (law.changed ? ' · CHANGED' : '') + '</div><ul class="rules">' + law.rules.map((r) => '<li>' + lawRule(law, r) + '</li>').join('') + '</ul></div>';
       side.innerHTML = html; return;
     }
 
@@ -534,7 +568,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size:11.5px; background
     const laws = new Map(map.laws.map((l) => [l.id, l]));
     html += '<h3>Attached Foundation Laws (' + s.laws.length + ')</h3>' + (s.laws.map((id) => {
       const l = laws.get(id);
-      return l ? '<div class="law' + (l.changed ? ' chg' : '') + '"><b>' + esc(l.title) + '</b> <div class="where">' + esc(l.id) + ' · ' + esc(l.file) + ':' + l.line + '</div><ul class="rules">' + l.rules.map((r) => '<li>' + code(r) + '</li>').join('') + '</ul></div>' : '<div class="law">' + esc(id) + '</div>';
+      return l ? '<div class="law' + (l.changed ? ' chg' : '') + '"><b>' + esc(l.title) + '</b> <div class="where">' + esc(l.id) + ' · ' + esc(l.file) + ':' + l.line + '</div><ul class="rules">' + l.rules.map((r) => '<li>' + lawRule(l, r) + '</li>').join('') + '</ul></div>' : '<div class="law">' + esc(id) + '</div>';
     }).join('') || '<p class="meta">none</p>');
 
     side.innerHTML = html;

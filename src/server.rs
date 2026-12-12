@@ -363,6 +363,22 @@ fn handle_conn(
             ),
         };
     }
+    if let Some(request) = pathname.strip_prefix("/law-document/") {
+        return match law_document(root, request) {
+            Some(html) => write_response(
+                &mut stream,
+                200,
+                "text/html; charset=utf-8",
+                html.as_bytes(),
+            ),
+            None => write_response(
+                &mut stream,
+                404,
+                "text/plain; charset=utf-8",
+                b"Document or section unavailable",
+            ),
+        };
+    }
     if pathname == "/events" {
         stream.write_all(
             b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\nevent: hello\ndata: {}\n\n",
@@ -408,6 +424,115 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).to_string()
+}
+
+// Resolve the exact reference from its law, never a caller-supplied filesystem root.
+fn law_document(root: &Path, request: &str) -> Option<String> {
+    let (id, encoded) = request.split_once('/')?;
+    let id = percent_decode(id);
+    // The route encodes the whole Markdown destination, which can itself contain % escapes.
+    let target = percent_decode(encoded);
+    if target.is_empty() || target.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let (path, fragment) = target.split_once('#').unwrap_or((&target, ""));
+    let path = percent_decode(path);
+    if path.starts_with('/') || path.contains([':', '\\', '?', '\0']) {
+        return None;
+    }
+    let root = root.canonicalize().ok()?;
+    let config = CanonConfig::load(&root).ok()?.config;
+    let files = source_files(
+        &root,
+        &config.root_file,
+        &config.business_dir,
+        &config.ignore_dirs,
+    )
+    .ok()?;
+    let reference = format!("]({target})");
+    let law = parse_files(&files, &config.business_dir)
+        .laws
+        .into_iter()
+        .find(|law| {
+            law.id == id
+                && law.rules.iter().any(|r| {
+                    r.text
+                        .split('`')
+                        .step_by(2)
+                        .any(|span| span.contains(&reference))
+                })
+        })?;
+    let mut file = PathBuf::from(law.file);
+    if !path.is_empty() {
+        file.pop();
+        for part in Path::new(&path).components() {
+            match part {
+                Component::CurDir => {}
+                Component::ParentDir if file.pop() => {}
+                Component::Normal(name) if !name.to_string_lossy().starts_with('.') => {
+                    file.push(name)
+                }
+                _ => return None,
+            }
+        }
+    }
+    let file = root.join(file).canonicalize().ok()?;
+    if !file.is_file()
+        || file
+            .strip_prefix(&root)
+            .ok()?
+            .iter()
+            .any(|name| name.to_string_lossy().starts_with('.'))
+    {
+        return None;
+    }
+    match file.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "md" | "markdown" | "txt" | "rs" | "py" | "toml" | "json" => {}
+        _ => return None,
+    }
+    let text = fs::read_to_string(file).ok()?;
+    if text.contains('\0') {
+        return None;
+    }
+    let fragment = percent_decode(fragment);
+    let mut html = String::from(
+        "<!doctype html><meta charset=utf-8><title>CanonTree document</title>\
+         <style>body{color-scheme:light dark;background:Canvas;color:CanvasText;margin:2em}\
+         pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}\
+         :target{background:#ffed93;color:#191911;scroll-margin-top:2em}</style><pre>",
+    );
+    let mut found = fragment.is_empty();
+    for (i, line) in text.lines().enumerate() {
+        let escaped = line
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        if !found && (fragment == format!("L{}", i + 1) || heading_matches(line, &fragment)) {
+            // Fragment IDs come only from the restricted heading alphabet or L<number>.
+            html.push_str(&format!("<span id=\"{fragment}\">{escaped}</span>"));
+            found = true;
+        } else {
+            html.push_str(&escaped);
+        }
+        html.push('\n');
+    }
+    html.push_str("</pre>");
+    found.then_some(html)
+}
+
+fn heading_matches(line: &str, fragment: &str) -> bool {
+    let Some((hashes, title)) = line.trim().split_once(' ') else {
+        return false;
+    };
+    (1..=6).contains(&hashes.len())
+        && hashes.bytes().all(|b| b == b'#')
+        && title
+            .trim()
+            .to_lowercase()
+            .chars()
+            .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+            .map(|c| if c == ' ' { '-' } else { c })
+            .eq(fragment.chars())
 }
 
 fn serve_static(stream: &mut TcpStream, base_dir: &Path, raw_rel: &str) -> std::io::Result<()> {
