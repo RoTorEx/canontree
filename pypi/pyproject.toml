@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "canontree"
+version = "0.1.2"
+description = "Turn scoped Markdown business rules and user flows into a CI-verified state graph, stdio MCP server, and interactive screen tree for Claude Code, Codex, and Cursor."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "CanonTree contributors" }]
+keywords = [
+  "canontree",
+  "mcp",
+  "model-context-protocol",
+  "claude-code",
+  "cursor",
+  "coding-agents",
+  "spec-driven-development",
+  "living-documentation",
+  "state-machine",
+  "markdown",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Rust",
+  "Topic :: Software Development :: Build Tools",
+  "Topic :: Software Development :: Documentation",
+]
+
+[project.urls]
+Homepage = "https://github.com/RoTorEx/canontree"
+Repository = "https://github.com/RoTorEx/canontree"
+Issues = "https://github.com/RoTorEx/canontree/issues"
+Changelog = "https://github.com/RoTorEx/canontree/blob/main/CHANGELOG.md"
+
+[project.scripts]
+canontree = "canontree.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/canontree"]

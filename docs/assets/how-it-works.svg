@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="t d">
+  <title id="t">How CanonTree works</title>
+  <desc id="d">Scoped Markdown business contracts are compiled into one verified state graph, which is consumed by a CI check, an MCP server for coding agents, and a live visual map for people.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/>
+    </marker>
+    <style>
+      .bg { fill: #05070b; }
+      .card { fill: #0c1018; stroke: #1b2436; stroke-width: 1.5; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+      .h1 { font-size: 46px; font-weight: 800; fill: #f8fafc; letter-spacing: -1px; }
+      .sub { font-size: 22px; fill: #94a3b8; }
+      .label { font-size: 15px; font-weight: 700; fill: #64748b; letter-spacing: 2.5px; }
+      .cardtitle { font-size: 24px; font-weight: 700; fill: #f8fafc; }
+      .body { font-size: 18px; fill: #94a3b8; }
+      .code { font-size: 17px; fill: #cbd5e1; }
+      .dim { fill: #64748b; }
+      .sky { fill: #38bdf8; }
+      .grn { fill: #34d399; }
+      .org { fill: #fb923c; }
+      .node { fill: #0d121c; stroke-width: 1.5; }
+      .nodetext { font-size: 15px; fill: #e2e8f0; }
+      .flow { fill: none; stroke: #475569; stroke-width: 2; }
+      .tr { fill: none; stroke: #38bdf8; stroke-width: 1.6; opacity: .85; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1600" height="900"/>
+
+  <text class="sans h1" x="64" y="96">CanonTree</text>
+  <text class="sans sub" x="64" y="134">Product rules in Markdown → one verified state graph → CI, coding agents, and people read the same truth</text>
+
+  <!-- 1. Contracts -->
+  <text class="sans label" x="64" y="208">1 · YOU WRITE</text>
+  <rect class="card" x="64" y="226" width="450" height="560" rx="18"/>
+  <text class="sans cardtitle" x="92" y="272">Scoped Markdown contracts</text>
+  <text class="mono code" x="92" y="318"><tspan class="dim">BUSINESS.md</tspan></text>
+  <text class="mono code" x="92" y="346"><tspan class="dim">business/</tspan><tspan class="sky">account</tspan><tspan class="dim">/sign-in.md</tspan></text>
+  <line x1="92" y1="368" x2="486" y2="368" stroke="#1b2436" stroke-width="1.5"/>
+  <text class="mono code" x="92" y="402"><tspan class="dim">---</tspan></text>
+  <text class="mono code" x="92" y="430">scope: <tspan class="sky">account</tspan></text>
+  <text class="mono code" x="92" y="458">owns_code:</text>
+  <text class="mono code" x="112" y="486">- <tspan class="org">src/account.ts</tspan></text>
+  <text class="mono code" x="92" y="514"><tspan class="dim">---</tspan></text>
+  <text class="mono code" x="92" y="556">## State: <tspan class="sky">account.code</tspan></text>
+  <text class="mono code" x="92" y="584">- Screens: <tspan class="grn">account-code</tspan></text>
+  <text class="mono code" x="92" y="612">- Rules:</text>
+  <text class="mono code" x="112" y="640">- A code expires in 10 minutes</text>
+  <text class="mono code" x="92" y="668">- Transitions:</text>
+  <text class="mono code" x="112" y="696">- tap Confirm [code is correct]</text>
+  <text class="mono code" x="132" y="724">-> <tspan class="sky">pets.list</tspan></text>
+  <text class="sans body" x="92" y="764">Plain Git-diffable files. No DSL, no database.</text>
+
+  <!-- 2. Graph -->
+  <text class="sans label" x="580" y="208">2 · CANONTREE BUILDS</text>
+  <rect class="card" x="580" y="226" width="450" height="560" rx="18"/>
+  <text class="sans cardtitle" x="608" y="272">One state graph</text>
+
+  <path class="tr" marker-end="url(#edge)" d="M805,340 L805,358"/>
+  <path class="tr" marker-end="url(#edge)" d="M805,406 L805,424"/>
+  <path class="tr" marker-end="url(#edge)" d="M805,472 L805,490"/>
+  <path class="tr" marker-end="url(#edge)" d="M805,538 L805,556"/>
+  <path class="tr" marker-end="url(#edge)" d="M805,604 L805,622"/>
+  <path class="tr" marker-end="url(#edge)" d="M900,648 C950,648 950,582 906,582" stroke-dasharray="5 5" opacity=".6"/>
+
+  <rect class="node" stroke="#a78bfa" x="710" y="296" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="318" r="5" fill="#a78bfa"/>
+  <text class="mono nodetext" x="747" y="323">app.launch</text>
+  <rect class="node" stroke="#34d399" x="710" y="362" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="384" r="5" fill="#34d399"/>
+  <text class="mono nodetext" x="747" y="389">site.home</text>
+  <rect class="node" stroke="#38bdf8" x="710" y="428" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="450" r="5" fill="#38bdf8"/>
+  <text class="mono nodetext" x="747" y="455">account.email</text>
+  <rect class="node" stroke="#38bdf8" x="710" y="494" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="516" r="5" fill="#38bdf8"/>
+  <text class="mono nodetext" x="747" y="521">account.code</text>
+  <rect class="node" stroke="#fb923c" x="710" y="560" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="582" r="5" fill="#fb923c"/>
+  <text class="mono nodetext" x="747" y="587">pets.list</text>
+  <rect class="node" stroke="#fb923c" x="710" y="626" width="190" height="44" rx="12"/>
+  <circle cx="732" cy="648" r="5" fill="#fb923c"/>
+  <text class="mono nodetext" x="747" y="653">pets.add</text>
+
+  <text class="sans body" x="608" y="712">States, screens, laws, transitions and</text>
+  <text class="sans body" x="608" y="740">the code each scope owns — parsed in</text>
+  <text class="sans body" x="608" y="768">milliseconds by a single binary.</text>
+
+  <!-- 3. Consumers -->
+  <text class="sans label" x="1096" y="208">3 · EVERYONE READS THE SAME GRAPH</text>
+
+  <rect class="card" x="1096" y="226" width="440" height="170" rx="18"/>
+  <text class="mono cardtitle" x="1124" y="272"><tspan class="org">canontree check</tspan></text>
+  <text class="sans body" x="1124" y="308">CI gate · 10 invariants with file:line</text>
+  <text class="sans body" x="1124" y="336">No orphan states, dead ends or unclaimed</text>
+  <text class="sans body" x="1124" y="364">screens. Code changed? Contract must too.</text>
+
+  <rect class="card" x="1096" y="421" width="440" height="170" rx="18"/>
+  <text class="mono cardtitle" x="1124" y="467"><tspan class="sky">canontree mcp</tspan></text>
+  <text class="sans body" x="1124" y="503">Coding agents · 4 read-only MCP tools</text>
+  <text class="sans body" x="1124" y="531">Claude Code, Codex, Cursor load one scope</text>
+  <text class="sans body" x="1124" y="559">instead of the whole specification.</text>
+
+  <rect class="card" x="1096" y="616" width="440" height="170" rx="18"/>
+  <text class="mono cardtitle" x="1124" y="662"><tspan class="grn">canontree serve</tspan></text>
+  <text class="sans body" x="1124" y="698">People · live Tree Map and Step Flow</text>
+  <text class="sans body" x="1124" y="726">Click through every state and screen;</text>
+  <text class="sans body" x="1124" y="754">reloads as agents edit files on disk.</text>
+
+  <!-- flows -->
+  <path class="flow" marker-end="url(#arrow)" d="M514,506 L574,506"/>
+  <path class="flow" marker-end="url(#arrow)" d="M1030,506 C1066,506 1054,311 1090,311"/>
+  <path class="flow" marker-end="url(#arrow)" d="M1030,506 L1090,506"/>
+  <path class="flow" marker-end="url(#arrow)" d="M1030,506 C1066,506 1054,701 1090,701"/>
+
+  <text class="sans body" x="64" y="848"><tspan class="dim">github.com/RoTorEx/canontree · MIT · </tspan><tspan class="mono" fill="#cbd5e1">npx canontree</tspan><tspan class="dim"> · </tspan><tspan class="mono" fill="#cbd5e1">uvx canontree</tspan><tspan class="dim"> · </tspan><tspan class="mono" fill="#cbd5e1">cargo install canontree</tspan></text>
+</svg>

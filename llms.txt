@@ -1,0 +1,21 @@
+# CanonTree (`canontree`)
+
+> Single-binary Rust CLI, CI graph validator, stdio MCP server, and interactive Tree Map + Step Flow screen viewer that turns scoped Markdown business rules (`BUSINESS.md` + `business/<scope>/*.md`) into verified living architecture for AI coding agents (Claude Code, Codex, Cursor, Windsurf, Gemini CLI) and product owners.
+
+Repository: https://github.com/RoTorEx/canontree
+License: MIT
+
+## Why CanonTree exists
+
+Monolithic `SPEC.md` / `PRD.md` files either rot out of sync with code or flood AI coding agent context windows on every turn. CanonTree splits product truth into domain-scoped Markdown files (`business/<scope>/*.md`) with `owns_code` front matter, typed `## Law:` and `## State:` blocks, screen bindings, and explicit `[trigger + guard] -> target` transitions:
+- Enforces 10 structural, reachability, screen-coverage, and `git diff` owned-code co-change invariants in milliseconds (`canontree check --diff`).
+- Exposes a JSON-RPC 2.0 stdio MCP server with a tool catalog under 2 KB (`canontree mcp`) with 4 targeted read-only tools (`canon_overview`, `canon_scope`, `canon_state`, `canon_owner`).
+- Serves an offline dark horizontal mindmap (`Tree Map`) and 3-column state-machine stepper (`Step Flow`) with live HTML/PNG/SVG screen previews on `127.0.0.1`.
+
+## Core Files
+
+- [README.md](https://raw.githubusercontent.com/RoTorEx/canontree/main/README.md): Full documentation, Markdown grammar, 10 invariants, multi-repo `canontree.toml`, and MCP setup.
+- [SKILL.md](https://raw.githubusercontent.com/RoTorEx/canontree/main/SKILL.md): Agent skill instructions for Claude Code, Codex, Cursor, and SkillsMP.
+- [BUSINESS.md](https://raw.githubusercontent.com/RoTorEx/canontree/main/BUSINESS.md): CanonTree's own dogfooded root contract router.
+- [examples/vet-clinic/BUSINESS.md](https://raw.githubusercontent.com/RoTorEx/canontree/main/examples/vet-clinic/BUSINESS.md): Complete tiny example, a made-up vet clinic website (6 states, 3 laws, one plain HTML screen per state).
+- [scripts/install.sh](https://raw.githubusercontent.com/RoTorEx/canontree/main/scripts/install.sh): One-line macOS & Linux binary installer with SHA-256 verification.

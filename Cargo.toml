@@ -1,0 +1,30 @@
+[package]
+name = "canontree"
+version = "0.1.2"
+edition = "2024"
+rust-version = "1.85"
+description = "Turn scoped Markdown business contracts into a CI-verified state graph, stdio MCP server, and interactive screen map for AI coding agents."
+repository = "https://github.com/RoTorEx/canontree"
+license = "MIT"
+readme = "README.md"
+keywords = ["state-machine", "living-documentation", "coding-agents", "claude-code", "mcp"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["docs/*", ".github/*", "npm/*", "pypi/*"]
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "abort"
+strip = "symbols"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+clap = { version = "4.5", default-features = false, features = ["derive", "std", "color", "help", "usage", "error-context", "env"] }
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+toml = "0.8"

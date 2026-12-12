@@ -1,0 +1,16 @@
+--- a/business/pets/pets.md
++++ b/business/pets/pets.md
+@@ -21,6 +21,7 @@
+   - Pets are listed in the order they were added.
+ - **Transitions:**
+   - `tap Add a pet` -> `pets.add` : open the registration form
++  - `tap Vaccines` -> `pets.vaccines` : open the pet's vaccination record
+   - `tap Sign out` -> `site.home` : sign out and return to the home page
+ 
+ ## State: `pets.add`
+@@ -43,3 +44,5 @@
+ - **User sees:** The pet's vaccines, each marked done or with its due date.
+ - **Rules:**
+   - Owners can read the record but only clinic staff can change it.
++- **Transitions:**
++  - `tap Back` -> `pets.list` : return to the list of pets

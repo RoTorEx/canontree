@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.asset }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+            asset: canontree-macos-aarch64.tar.gz
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: canontree-macos-x86_64.tar.gz
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            asset: canontree-linux-x86_64.tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: canontree-linux-aarch64.tar.gz
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify SemVer tag matches Cargo.toml
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.[1-9][0-9]*)?$ ]]; then
+            echo "Invalid release tag format: $TAG" >&2
+            exit 1
+          fi
+          CARGO_VER="$(awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml)"
+          if [[ "v${CARGO_VER}" != "$TAG" ]]; then
+            echo "Tag $TAG does not match Cargo.toml version v${CARGO_VER}" >&2
+            exit 1
+          fi
+      - name: Install stable Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "${{ matrix.target }}"
+      - uses: Swatinem/rust-cache@v2
+      - name: Test target
+        run: cargo test --locked --all-targets --target "${{ matrix.target }}"
+      - name: Build release binary
+        run: cargo build --release --locked --target "${{ matrix.target }}"
+      - name: Package tarball
+        shell: bash
+        run: |
+          mkdir -p dist stage
+          cp "target/${{ matrix.target }}/release/canontree" stage/canontree
+          cp LICENSE README.md SKILL.md stage/
+          tar -czf "dist/${{ matrix.asset }}" -C stage canontree LICENSE README.md SKILL.md
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS and changelog notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for asset in canontree-macos-aarch64.tar.gz canontree-macos-x86_64.tar.gz \
+                       canontree-linux-x86_64.tar.gz canontree-linux-aarch64.tar.gz; do
+            test -s "artifacts/$asset"
+          done
+          (cd artifacts && sha256sum canontree-*.tar.gz > SHA256SUMS && cat SHA256SUMS)
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v version="$VERSION" '
+            /^## / {
+              if (section) exit
+              section = index($0, "## [" version "]") == 1
+              next
+            }
+            section { print }
+          ' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" == *-* ]]; then
+            gh release create "$TAG" artifacts/canontree-*.tar.gz artifacts/SHA256SUMS \
+              --verify-tag --title "$TAG" --notes-file release-notes.md --prerelease --latest=false
+          else
+            gh release create "$TAG" artifacts/canontree-*.tar.gz artifacts/SHA256SUMS \
+              --verify-tag --title "$TAG" --notes-file release-notes.md --latest
+          fi

@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CanonTree · Living Product & Business Graph</title>
+<style>
+:root {
+  --bg:#09090b; --s1:#141417; --s2:#1f1f24; --s3:#2a2a31;
+  --ink:#f5f5f7; --mut:#9898a0; --faint:#66666e; --line:#2c2c34;
+  --on:#3ddc97; --in:#6cb8ff; --chg:#ff8a65; --later:#e8d27a;
+}
+* { box-sizing: border-box; }
+html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font:13px/1.42 -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+header { display:flex; flex-direction:column; gap:7px; padding:9px 14px; border-bottom:1px solid var(--line); background:var(--s1); z-index:10; }
+.bar-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+header h1 { font-size:14px; font-weight:700; letter-spacing:-.01em; margin:0 8px 0 0; display:flex; align-items:center; gap:7px; }
+.seg { display:inline-flex; background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; }
+.seg button { border:0; background:transparent; color:var(--mut); border-radius:999px; padding:4px 11px; cursor:pointer; font:600 12px/1.2 inherit; }
+.seg button.on { background:var(--ink); color:#000; }
+.pill { border:1px solid var(--line); background:var(--s2); color:var(--ink); border-radius:999px; padding:4px 10px; cursor:pointer; font:500 12px/1.2 inherit; display:inline-flex; align-items:center; gap:5px; transition:background .12s, border-color .12s; }
+.pill:hover { background:var(--s3); }
+.pill.on { background:var(--ink); color:#000; border-color:var(--ink); font-weight:600; }
+.pill.chg.on { background:var(--chg); color:#000; border-color:var(--chg); }
+.sdot { width:7px; height:7px; border-radius:50%; display:inline-block; flex:none; }
+input[type=search] { background:var(--bg); border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:5px 12px; min-width:210px; font:12.5px inherit; outline:none; }
+input[type=search]:focus { border-color:#555560; }
+.spacer { flex:1; }
+.meta { color:var(--mut); font-size:12px; }
+.dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--faint); margin-right:5px; }
+.dot.live { background:var(--on); box-shadow:0 0 6px var(--on); }
+main { display:grid; grid-template-columns: 1fr 450px; height: calc(100vh - 78px); }
+#canvas { position:relative; overflow:hidden; cursor:grab; background:radial-gradient(circle at 1px 1px, #1c1c22 1px, transparent 0) 0 0 / 24px 24px, var(--bg); }
+#canvas svg { width:100%; height:100%; display:block; user-select:none; }
+.hud { position:absolute; left:14px; bottom:14px; display:flex; gap:6px; align-items:center; background:rgba(20,20,23,.9); backdrop-filter:blur(8px); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:11.5px; color:var(--mut); }
+
+.tlink { fill:none; stroke-width:1.8; stroke-opacity:.44; }
+.tlink.hi { stroke-opacity:.95; stroke-width:2.4; }
+.tlink.dim { stroke-opacity:.08; }
+.xlink { fill:none; stroke-width:2; stroke-dasharray:5 4; pointer-events:none; }
+.xlink.out { stroke:var(--on); }
+.xlink.in { stroke:var(--in); }
+.xlabel-bg { fill:#111115; stroke:var(--line); stroke-width:1; rx:6; }
+.xlabel { font-size:10.5px; font-weight:600; fill:var(--ink); }
+
+.node { cursor:pointer; }
+.node rect.card { fill:var(--s1); stroke:var(--line); stroke-width:1.2; transition:stroke .12s, fill .12s; }
+.node:hover rect.card { fill:#19191e; stroke:#4a4a55; }
+.node.hub rect.card { fill:#16161b; stroke-width:1.6; }
+.node.sel rect.card { fill:#1d1d24; stroke:var(--ink) !important; stroke-width:2.2; filter:drop-shadow(0 6px 18px rgba(0,0,0,.65)); }
+.node.in rect.card { stroke:var(--in) !important; stroke-width:1.8; }
+.node.out rect.card { stroke:var(--on) !important; stroke-width:1.8; }
+.node.later rect.card { fill:#191710; stroke-dasharray:4 3; }
+.node.dim { opacity:.16; }
+.node .title { fill:var(--ink); font-size:13px; font-weight:600; }
+.node.hub .title { font-size:13.5px; font-weight:700; }
+.node .sub { fill:var(--mut); font-size:11px; }
+.node .tag { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+.fold-btn rect { fill:var(--s2); stroke:var(--line); stroke-width:1.1; }
+.fold-btn:hover rect { fill:var(--ink); }
+.fold-btn text { fill:var(--ink); font-size:10.5px; font-weight:700; }
+.fold-btn:hover text { fill:#000; }
+
+aside { border-left:1px solid var(--line); background:var(--s1); overflow-y:auto; padding:14px 16px 48px; }
+aside h2 { font-size:18px; font-weight:700; letter-spacing:-.01em; margin:4px 0 3px; }
+aside h3 { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--mut); margin:18px 0 7px; display:flex; align-items:center; justify-content:space-between; }
+.where { color:var(--mut); font-size:11.5px; word-break:break-all; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.crumb { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-bottom:8px; font-size:11.5px; color:var(--mut); }
+.crumb button { border:0; background:var(--s2); color:var(--ink); border-radius:6px; padding:2px 7px; cursor:pointer; font:500 11px inherit; }
+.crumb button:hover { background:var(--s3); }
+.phone-wrap { display:flex; justify-content:center; background:var(--bg); border:1px solid var(--line); border-radius:18px; padding:10px; margin:8px 0; }
+.phonebox { width:248px; height:536px; position:relative; overflow:hidden; border-radius:22px; border:1px solid #33333c; background:#000; }
+.phone { width:375px; height:812px; transform:scale(.6613); transform-origin:top left; border:0; display:block; background:#000; }
+.imgshot { max-width:100%; max-height:520px; border-radius:14px; border:1px solid #33333c; display:block; }
+.tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
+.tabs .pill { padding:3px 9px; font-size:11px; }
+ul.rules { margin:0; padding-left:18px; }
+ul.rules li { margin:5px 0; color:#e5e5ea; line-height:1.45; }
+.sees-box { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:9px 11px; color:#e5e5ea; margin:4px 0; }
+.trans { display:flex; flex-direction:column; gap:2px; width:100%; text-align:left; margin:5px 0; border-radius:12px; padding:8px 11px; background:var(--bg); border:1px solid var(--line); color:var(--ink); cursor:pointer; font:inherit; transition:border-color .12s, background .12s; }
+.trans:hover { background:var(--s2); border-color:#52525e; }
+.trans.out { border-left:3px solid var(--on); }
+.trans.in { border-left:3px solid var(--in); }
+.trans-top { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; }
+.trans b { font-weight:600; color:var(--ink); }
+.trans .dest { font-size:11.5px; color:var(--on); font-weight:600; }
+.trans.in .dest { color:var(--in); }
+.trans .g { color:var(--later); font-size:11.5px; }
+.trans .e { color:var(--mut); font-size:11.5px; }
+.law { border:1px solid var(--line); border-radius:12px; padding:8px 11px; margin:6px 0; background:var(--bg); }
+.law.chg { border-color:var(--chg); }
+.problems { background:#2a1210; border:1px solid #6b2a22; border-radius:12px; padding:8px 10px; margin-bottom:10px; }
+.problems li { font-family: ui-monospace, Menlo, monospace; font-size:11px; }
+code { font-family: ui-monospace, Menlo, monospace; font-size:11.5px; background:var(--s2); padding:1px 5px; border-radius:5px; }
+</style></head>
+<body>
+<header>
+  <div class="bar-row">
+    <h1>CanonTree</h1>
+    <div class="seg" id="modes">
+      <button data-mode="tree" class="on">Tree Map</button>
+      <button data-mode="flow">Step Flow</button>
+    </div>
+    <div class="seg" id="depths">
+      <button data-depth="1" class="on" title="Start from root and domain trunks">Domains</button>
+      <button data-depth="2" title="Unfold primary screens of every domain">Overview</button>
+      <button data-depth="3" title="Expand one level deeper">Deep</button>
+      <button data-depth="99" title="Unfold all states">All</button>
+    </div>
+    <button class="pill" id="fitBtn" title="Center and fit current view">Fit view</button>
+    <input type="search" id="q" placeholder="Search states, screens, rules…">
+    <button class="pill" id="lawsBtn">Laws</button>
+    <button class="pill chg" id="chgBtn">Changed</button>
+    <span class="spacer"></span>
+    <span class="meta" id="counts"></span>
+    <span class="meta"><span class="dot" id="live"></span>Live</span>
+  </div>
+  <div class="bar-row" id="scopes"></div>
+</header>
+<main>
+  <div id="canvas">
+    <svg id="svg">
+      <defs>
+        <marker id="arr-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#3ddc97"/></marker>
+        <marker id="arr-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#6cb8ff"/></marker>
+      </defs>
+      <g id="view"></g>
+    </svg>
+    <div class="hud">
+      <span>Scroll to zoom · Drag to pan · Click a domain or <b>+N</b> to unfold · Click any state to inspect</span>
+    </div>
+  </div>
+  <aside id="side"></aside>
+</main>
+<script>
+(function () {
+  const PALETTE = ['#3ddc97', '#ff9f43', '#6cb8ff', '#9b8cff', '#4cc9f0', '#b8d94a', '#ff7b72', '#e8d27a', '#2ec4b6', '#f4a261'];
+  const NAMED_COLORS = { app: '#f5f5f7' };
+  const hashColor = (s) => {
+    if (NAMED_COLORS[s]) return NAMED_COLORS[s];
+    let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  };
+  const prettyScope = (s) => s.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const NW = 248, NH = 60, X_GAP = 336, Y_UNIT = 74;
+  let map = null, tree = null;
+  let mode = 'tree', scope = 'all', selected = null, query = '', showChanged = false, variant = 0, light = false, lawsOpen = false;
+  let collapsed = new Set(), maxAutoDepth = 1, needsFit = true, lastBounds = null;
+  let pan = { x: 48, y: 48, k: 0.95 };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const code = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('mode') === 'flow' || params.get('mode') === 'tree') mode = params.get('mode');
+  if (params.get('scope')) scope = params.get('scope');
+  if (location.hash.length > 1) selected = decodeURIComponent(location.hash.slice(1));
+  const syncHash = () => { if (selected && location.hash.slice(1) !== selected) history.replaceState(null, '', location.search + '#' + encodeURIComponent(selected)); };
+
+  function buildTree(m) {
+    const states = new Map(m.states.map((s) => [s.id, s]));
+    const nodes = new Map();
+    const addNode = (id, data) => nodes.set(id, { id, children: [], parent: null, descendantStates: 0, changedCount: 0, ...data });
+
+    const rootState = states.get(m.root) || m.states[0];
+    addNode(rootState.id, { kind: 'state', scope: rootState.scope, title: rootState.title, sub: rootState.id, state: rootState });
+
+    const scopes = m.scopes.filter((s) => !m.foundation.includes(s) && s !== rootState.scope);
+    for (const sc of scopes) {
+      const sids = m.states.filter((s) => s.scope === sc).map((s) => s.id);
+      if (!sids.length) continue;
+      const hubId = 'scope:' + sc;
+      addNode(hubId, { kind: 'hub', scope: sc, title: prettyScope(sc), sub: sids.length + ' states · business/' + sc + '/', state: null });
+      nodes.get(rootState.id).children.push(hubId);
+      nodes.get(hubId).parent = rootState.id;
+
+      const sidSet = new Set(sids);
+      const adj = new Map(sids.map((u) => [u, []]));
+      const indeg = new Map(sids.map((u) => [u, 0]));
+      const extIn = new Map(sids.map((u) => [u, 0]));
+      const fromLaunch = new Set(rootState.transitions.map((t) => t.target));
+
+      for (const st of m.states) {
+        for (const t of st.transitions) {
+          const v = t.target;
+          if (!sidSet.has(v) || v === st.id) continue;
+          if (sidSet.has(st.id)) {
+            if (!adj.get(st.id).includes(v)) { adj.get(st.id).push(v); indeg.set(v, indeg.get(v) + 1); }
+          } else extIn.set(v, extIn.get(v) + 1);
+        }
+      }
+
+      const candidates = [...sids].sort((a, b) =>
+        (Number(fromLaunch.has(b)) - Number(fromLaunch.has(a))) ||
+        (extIn.get(b) - extIn.get(a)) ||
+        (indeg.get(a) - indeg.get(b)) ||
+        (adj.get(b).length - adj.get(a).length) ||
+        a.localeCompare(b)
+      );
+      const roots = candidates.filter((u) => fromLaunch.has(u) || indeg.get(u) === 0);
+      if (!roots.length) roots.push(candidates[0]);
+
+      for (const id of sids) {
+        const s = states.get(id);
+        addNode(id, { kind: 'state', scope: sc, title: s.title, sub: s.id, state: s });
+      }
+
+      const placed = new Set(), queue = [];
+      const attach = (child, par) => { placed.add(child); nodes.get(par).children.push(child); nodes.get(child).parent = par; queue.push(child); };
+      for (const r of roots.slice(0, 5)) if (!placed.has(r)) attach(r, hubId);
+      const drain = () => {
+        while (queue.length) {
+          const u = queue.shift();
+          for (const v of adj.get(u)) if (!placed.has(v)) attach(v, u);
+        }
+      };
+      drain();
+      for (const u of candidates) if (!placed.has(u)) { attach(u, hubId); drain(); }
+    }
+
+    const tally = (id, depth) => {
+      const n = nodes.get(id);
+      n.depth = depth;
+      let count = n.kind === 'state' ? 1 : 0;
+      let chg = n.state && n.state.changed ? 1 : 0;
+      for (const c of n.children) { const r = tally(c, depth + 1); count += r.count; chg += r.chg; }
+      n.descendantStates = n.kind === 'state' ? count - 1 : count;
+      n.changedCount = chg;
+      return { count, chg };
+    };
+    tally(rootState.id, 0);
+    return { root: rootState.id, nodes, scopes };
+  }
+
+  function applyDepthPreset(d) {
+    maxAutoDepth = d;
+    collapsed.clear();
+    if (!tree) return;
+    for (const n of tree.nodes.values()) if (n.children.length && n.depth >= d) collapsed.add(n.id);
+    needsFit = true;
+  }
+
+  function matches(s) {
+    if (!s) return false;
+    return !query || [s.id, s.title, s.userSees, ...s.rules, ...s.screens.map((x) => x.id)].join(' ').toLowerCase().includes(query);
+  }
+  function subtreeMatches(id) {
+    const n = tree.nodes.get(id);
+    return (n.state && matches(n.state)) || n.children.some(subtreeMatches);
+  }
+
+  function layoutTidyTree(rootId) {
+    const pos = new Map(), visibleIds = [];
+    const isFolded = (id) => !query && collapsed.has(id);
+    const measure = (id) => {
+      const n = tree.nodes.get(id);
+      if (!n.children.length || isFolded(id)) { n._span = 1; return 1; }
+      let sum = 0;
+      n.children.forEach((c, idx) => { if (idx > 0 && n.depth === 0) sum += 0.42; sum += measure(c); });
+      n._span = Math.max(1, sum);
+      return n._span;
+    };
+    measure(rootId);
+    const rootDepth = tree.nodes.get(rootId).depth;
+    const place = (id, topRow) => {
+      const n = tree.nodes.get(id);
+      visibleIds.push(id);
+      const col = n.depth - rootDepth;
+      if (!n.children.length || isFolded(id)) { pos.set(id, { x: col * X_GAP, y: topRow * Y_UNIT }); return; }
+      let cur = topRow;
+      const ys = [];
+      n.children.forEach((c, idx) => {
+        if (idx > 0 && n.depth === 0) cur += 0.42;
+        place(c, cur);
+        ys.push(pos.get(c).y);
+        cur += tree.nodes.get(c)._span;
+      });
+      pos.set(id, { x: col * X_GAP, y: (ys[0] + ys[ys.length - 1]) / 2 });
+    };
+    place(rootId, 0);
+    return { pos, visibleIds, isFolded };
+  }
+
+  function visibleAnchor(id, visSet) {
+    let cur = id;
+    while (cur && !visSet.has(cur)) cur = tree.nodes.get(cur)?.parent;
+    return cur || null;
+  }
+
+  function fitCanvas(bounds) {
+    if (!bounds) return;
+    const rect = $('canvas').getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const pad = 44, w = Math.max(bounds.maxX - bounds.minX, NW), h = Math.max(bounds.maxY - bounds.minY, NH);
+    const k = Math.min(1.12, Math.max(0.26, Math.min((rect.width - pad * 2) / w, (rect.height - pad * 2) / h)));
+    pan.k = k;
+    pan.x = Math.round((rect.width - w * k) / 2 - bounds.minX * k);
+    pan.y = Math.round(Math.max(28, (rect.height - h * k) / 2) - bounds.minY * k);
+    $('view').setAttribute('transform', 'translate(' + pan.x + ',' + pan.y + ') scale(' + pan.k + ')');
+  }
+
+  function drawTreeMode() {
+    const rootId = (scope === 'all' || !tree.nodes.has('scope:' + scope)) ? tree.root : ('scope:' + scope);
+    const { pos, visibleIds, isFolded } = layoutTidyTree(rootId);
+    const visSet = new Set(visibleIds);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const id of visibleIds) {
+      const p = pos.get(id);
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + NW + 36); maxY = Math.max(maxY, p.y + NH);
+    }
+    lastBounds = { minX, minY, maxX, maxY };
+
+    const activeBranch = new Set();
+    for (let cur = selected; cur; cur = tree.nodes.get(cur)?.parent) activeBranch.add(cur);
+
+    const selState = tree.nodes.get(selected)?.state || null;
+    const outAnchors = new Map(), inAnchors = new Map();
+    if (selState) {
+      for (const t of selState.transitions) {
+        if (t.target === selState.id) continue;
+        const anc = visibleAnchor(t.target, visSet);
+        if (anc && anc !== visibleAnchor(selState.id, visSet)) {
+          if (!outAnchors.has(anc)) outAnchors.set(anc, []);
+          outAnchors.get(anc).push(t);
+        }
+      }
+      for (const o of map.states) {
+        if (o.id === selState.id) continue;
+        for (const t of o.transitions) if (t.target === selState.id) {
+          const anc = visibleAnchor(o.id, visSet);
+          if (anc && anc !== visibleAnchor(selState.id, visSet)) {
+            if (!inAnchors.has(anc)) inAnchors.set(anc, []);
+            inAnchors.get(anc).push({ ...t, from: o.id });
+          }
+        }
+      }
+    }
+
+    let svg = '';
+    for (const id of visibleIds) {
+      const n = tree.nodes.get(id);
+      if (isFolded(id)) continue;
+      const a = pos.get(id);
+      for (const cid of n.children) {
+        if (!visSet.has(cid)) continue;
+        const cn = tree.nodes.get(cid), b = pos.get(cid);
+        const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, mx = x1 + (x2 - x1) * 0.48;
+        const cls = 'tlink' + (activeBranch.has(id) && activeBranch.has(cid) ? ' hi' : '') + (query && !subtreeMatches(cid) ? ' dim' : '');
+        svg += '<path class="' + cls + '" stroke="' + hashColor(cn.scope) + '" d="M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2 + '"/>';
+      }
+    }
+
+    for (const id of visibleIds) {
+      const n = tree.nodes.get(id), p = pos.get(id), col = hashColor(n.scope), s = n.state;
+      const isSel = id === selected, isOut = outAnchors.has(id), isIn = inAnchors.has(id);
+      const changed = n.changedCount > 0;
+      const hit = n.kind === 'hub' ? subtreeMatches(id) : matches(s);
+      const dim = (query && !hit) || (showChanged && !changed);
+      const cls = 'node' + (n.kind === 'hub' ? ' hub' : '') + (isSel ? ' sel' : '') + (isOut ? ' out' : '') + (isIn ? ' in' : '') +
+        (s && s.status === 'later' ? ' later' : '') + (dim ? ' dim' : '');
+      const screenCount = s ? s.screens.filter((x) => x.board).length : 0;
+      const topMeta = n.kind === 'hub'
+        ? ('DOMAIN · ' + n.descendantStates + ' STATES')
+        : (n.scope.toUpperCase() + (screenCount ? ' · ' + screenCount + (screenCount > 1 ? ' SCREENS' : ' SCREEN') : ' · ' + (s?.screens[0]?.id || 'SYSTEM').toUpperCase()));
+
+      svg += '<g class="' + cls + '" data-node="' + esc(id) + '" transform="translate(' + p.x + ',' + p.y + ')">' +
+        '<rect class="card" width="' + NW + '" height="' + NH + '" rx="13" style="border-color:' + col + '"/>' +
+        '<rect x="0" y="10" width="3.5" height="' + (NH - 20) + '" rx="2" fill="' + col + '"/>' +
+        '<text class="tag" x="13" y="17" fill="' + col + '">' + esc(topMeta) + '</text>' +
+        '<text class="title" x="13" y="36">' + esc(n.title.length > 27 ? n.title.slice(0, 26) + '…' : n.title) + '</text>' +
+        '<text class="sub" x="13" y="51">' + esc(n.sub.length > 33 ? n.sub.slice(0, 32) + '…' : n.sub) + '</text>';
+      if (s && s.status === 'later') svg += '<text class="tag" x="' + (NW - 11) + '" y="17" fill="#e8d27a" text-anchor="end">LATER</text>';
+      if (changed) svg += '<text class="tag" x="' + (NW - 11) + '" y="51" fill="#ff8a65" text-anchor="end">' + (n.kind === 'hub' ? n.changedCount + ' CHG' : 'CHANGED') + '</text>';
+      if (n.children.length && !query) {
+        const folded = isFolded(id), label = folded ? ('+' + (n.descendantStates || n.children.length)) : '−';
+        const bw = folded ? Math.max(26, 12 + label.length * 6.5) : 22;
+        svg += '<g class="fold-btn" data-fold="' + esc(id) + '" transform="translate(' + (NW - bw / 2) + ',' + (NH / 2 - 11) + ')"><rect width="' + bw + '" height="22" rx="11"/><text x="' + (bw / 2) + '" y="14.5" text-anchor="middle">' + esc(label) + '</text></g>';
+      }
+      svg += '</g>';
+    }
+
+    const selAnc = (selState && selState.id !== tree.root) ? visibleAnchor(selState.id, visSet) : null;
+    if (selAnc && pos.has(selAnc)) {
+      const a = pos.get(selAnc);
+      const drawArc = (targetId, kind, label) => {
+        const b = pos.get(targetId);
+        if (!b) return;
+        const ancNode = tree.nodes.get(selAnc);
+        if (ancNode && (ancNode.parent === targetId || ancNode.children.includes(targetId))) return;
+        const rightward = b.x > a.x, sameCol = b.x === a.x;
+        const x1 = sameCol ? a.x + NW : (rightward ? a.x + NW : a.x), y1 = a.y + (kind === 'out' ? NH * 0.36 : NH * 0.66);
+        const x2 = sameCol ? b.x + NW : (rightward ? b.x : b.x + NW), y2 = b.y + (kind === 'out' ? NH * 0.36 : NH * 0.66);
+        const d = sameCol
+          ? ('M' + x1 + ',' + y1 + ' C' + (x1 + 80) + ',' + y1 + ' ' + (x2 + 80) + ',' + y2 + ' ' + x2 + ',' + y2)
+          : ('M' + x1 + ',' + y1 + ' C' + (x1 + (x2 - x1) * 0.45) + ',' + (y1 + (!rightward ? -32 : 0)) + ' ' + (x2 - (x2 - x1) * 0.45) + ',' + (y2 + (!rightward ? -32 : 0)) + ' ' + x2 + ',' + y2);
+        svg += '<path class="xlink ' + kind + '" marker-end="url(#arr-' + kind + ')" d="' + d + '"/>';
+        if (label) {
+          const txt = label.length > 28 ? label.slice(0, 27) + '…' : label, tw = txt.length * 5.9 + 14;
+          svg += '<g pointer-events="none" transform="translate(' + (b.x + NW - tw) + ',' + (b.y - 11) + ')"><rect class="xlabel-bg" width="' + tw + '" height="18" style="stroke:' + (kind === 'out' ? '#3ddc97' : '#6cb8ff') + '"/><text class="xlabel" x="' + (tw / 2) + '" y="12.5" text-anchor="middle">' + esc(txt) + '</text></g>';
+        }
+      };
+      for (const [anc, list] of outAnchors) drawArc(anc, 'out', '→ ' + list[0].trigger + (list.length > 1 ? ' (+' + (list.length - 1) + ')' : ''));
+      for (const [anc, list] of inAnchors) if (!outAnchors.has(anc)) drawArc(anc, 'in', '← ' + list[0].trigger + (list.length > 1 ? ' (+' + (list.length - 1) + ')' : ''));
+    }
+
+    $('view').innerHTML = svg;
+    if (needsFit) { needsFit = false; fitCanvas(lastBounds); }
+    else $('view').setAttribute('transform', 'translate(' + pan.x + ',' + pan.y + ') scale(' + pan.k + ')');
+  }
+
+  function drawFlowMode() {
+    const byId = new Map(map.states.map((s) => [s.id, s]));
+    const center = byId.get(selected) || byId.get(map.root) || map.states[0];
+    if (!center) return;
+    const incoming = [], seenIn = new Set();
+    for (const o of map.states) {
+      if (o.id === center.id) continue;
+      const trs = o.transitions.filter((t) => t.target === center.id);
+      if (trs.length && !seenIn.has(o.id)) { seenIn.add(o.id); incoming.push({ state: o, transitions: trs }); }
+    }
+    const outgoing = [], seenOut = new Set();
+    for (const t of center.transitions) {
+      if (t.target === center.id) continue;
+      const st = byId.get(t.target);
+      if (st && !seenOut.has(st.id)) { seenOut.add(st.id); outgoing.push({ state: st, transitions: center.transitions.filter((x) => x.target === st.id) }); }
+    }
+
+    const FNW = 278, FNH = 72, ROW_H = 84, COL_W = 420;
+    const totalH = Math.max(incoming.length, outgoing.length, 1) * ROW_H;
+    const cx = COL_W, cy = Math.max(0, (totalH - 92) / 2);
+    let svg = '';
+    const drawSideCol = (items, colX, isLeft) => {
+      const startY = (totalH - items.length * ROW_H) / 2;
+      items.forEach((item, idx) => {
+        const s = item.state, y = startY + idx * ROW_H, col = hashColor(s.scope);
+        const x1 = isLeft ? colX + FNW : cx + FNW + 20, y1 = isLeft ? y + FNH / 2 : cy + 46;
+        const x2 = isLeft ? cx : colX, y2 = isLeft ? cy + 46 : y + FNH / 2, mx = (x1 + x2) / 2;
+        const tr = item.transitions[0];
+        const lbl = (isLeft ? '← ' : '→ ') + tr.trigger + (tr.guard ? ' [' + tr.guard + ']' : '') + (item.transitions.length > 1 ? ' (+' + (item.transitions.length - 1) + ')' : '');
+        const stroke = isLeft ? '#6cb8ff' : '#3ddc97';
+        svg += '<path fill="none" stroke="' + stroke + '" stroke-opacity=".55" stroke-width="1.8" marker-end="url(#arr-' + (isLeft ? 'in' : 'out') + ')" d="M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2 + '"/>';
+        svg += '<g class="node ' + (isLeft ? 'in' : 'out') + '" data-node="' + esc(s.id) + '" transform="translate(' + colX + ',' + y + ')">' +
+          '<rect class="card" width="' + FNW + '" height="' + FNH + '" rx="13"/>' +
+          '<rect x="0" y="10" width="3.5" height="' + (FNH - 20) + '" rx="2" fill="' + col + '"/>' +
+          '<text class="tag" x="13" y="16" fill="' + col + '">' + esc(s.scope.toUpperCase() + ' · ' + s.id) + '</text>' +
+          '<text class="title" x="13" y="35">' + esc(s.title.length > 31 ? s.title.slice(0, 30) + '…' : s.title) + '</text>' +
+          '<text class="sub" x="13" y="54" style="fill:' + stroke + ';font-weight:600">' + esc(lbl.length > 38 ? lbl.slice(0, 37) + '…' : lbl) + '</text></g>';
+      });
+    };
+    if (incoming.length) drawSideCol(incoming, 0, true);
+    else svg += '<text x="90" y="' + (cy + 50) + '" fill="#66666e" font-size="12.5">Root entry (no incoming states)</text>';
+    if (outgoing.length) drawSideCol(outgoing, COL_W * 2 + 20, false);
+
+    const cCol = hashColor(center.scope);
+    svg += '<g class="node sel" data-node="' + esc(center.id) + '" transform="translate(' + cx + ',' + cy + ')">' +
+      '<rect class="card" width="' + (FNW + 20) + '" height="92" rx="16"/>' +
+      '<rect x="0" y="12" width="4.5" height="68" rx="2" fill="' + cCol + '"/>' +
+      '<text class="tag" x="16" y="23" fill="' + cCol + '">CURRENT STATE · ' + esc(center.scope.toUpperCase()) + '</text>' +
+      '<text class="title" x="16" y="47" style="font-size:15.5px">' + esc(center.title.length > 28 ? center.title.slice(0, 27) + '…' : center.title) + '</text>' +
+      '<text class="sub" x="16" y="69">' + esc(center.id) + ' · ' + incoming.length + ' incoming · ' + outgoing.length + ' outgoing</text></g>';
+
+    lastBounds = { minX: 0, minY: 0, maxX: COL_W * 2 + FNW + 40, maxY: Math.max(totalH, 120) };
+    $('view').innerHTML = svg;
+    if (needsFit) { needsFit = false; fitCanvas(lastBounds); }
+    else $('view').setAttribute('transform', 'translate(' + pan.x + ',' + pan.y + ') scale(' + pan.k + ')');
+  }
+
+  function screenURL(x) { return '/' + (x.board === 'system' ? 'system' : 'screens') + '/' + encodeURIComponent(x.file || (x.id + '.html')); }
+
+  function drawSide() {
+    const side = $('side');
+    let html = '';
+    if (map.problems.length) html += '<div class="problems"><b>' + map.problems.length + ' graph problem' + (map.problems.length > 1 ? 's' : '') + '</b><ul>' +
+      map.problems.slice(0, 40).map((p) => '<li>' + esc(p.file + ':' + p.line + ' [' + p.rule + '] ' + p.message) + '</li>').join('') + '</ul></div>';
+    if (lawsOpen) {
+      html += '<h2>Foundation Laws (' + map.laws.length + ')</h2><p class="meta">Domain invariants shared across states.</p>';
+      for (const law of map.laws.filter((l) => !query || (l.id + ' ' + l.title + ' ' + l.rules.join(' ')).toLowerCase().includes(query)))
+        html += '<div class="law' + (law.changed ? ' chg' : '') + '"><b>' + esc(law.title) + '</b> <div class="where">' + esc(law.id) + ' · ' + esc(law.file) + ':' + law.line + (law.changed ? ' · CHANGED' : '') + '</div><ul class="rules">' + law.rules.map((r) => '<li>' + code(r) + '</li>').join('') + '</ul></div>';
+      side.innerHTML = html; return;
+    }
+
+    const n = tree.nodes.get(selected) || tree.nodes.get(tree.root);
+    if (n && n.kind === 'hub') {
+      const statesInScope = map.states.filter((s) => s.scope === n.scope);
+      html += '<h2><span class="sdot" style="background:' + hashColor(n.scope) + ';width:10px;height:10px;margin-right:7px"></span>' + esc(n.title) + '</h2>';
+      html += '<div class="where">Scope <code>' + esc(n.scope) + '</code> · ' + statesInScope.length + ' states</div>';
+      html += '<p style="display:flex;gap:6px"><button class="pill" data-scope="' + esc(n.scope) + '">Focus this domain</button>' +
+        '<button class="pill" data-fold="' + esc(n.id) + '">' + (collapsed.has(n.id) ? 'Unfold branch' : 'Fold branch') + '</button></p>';
+      html += '<h3>States in ' + esc(n.title) + '</h3>';
+      for (const s of statesInScope)
+        html += '<button class="trans out" data-go="' + esc(s.id) + '"><div class="trans-top"><b>' + esc(s.title) + '</b><span class="dest">' + esc(s.id) + '</span></div><span class="e">' + esc(s.userSees.slice(0, 95)) + (s.userSees.length > 95 ? '…' : '') + '</span></button>';
+      side.innerHTML = html; return;
+    }
+
+    const states = new Map(map.states.map((s) => [s.id, s]));
+    const s = states.get(selected) || states.get(map.root) || map.states[0];
+    if (!s) return;
+
+    const trail = [];
+    for (let cur = s.id; cur; cur = tree.nodes.get(cur)?.parent) trail.unshift(tree.nodes.get(cur));
+    html += '<div class="crumb">' + trail.filter(Boolean).map((item, i) => (i ? '<span>›</span>' : '') + '<button data-go="' + esc(item.id) + '">' + esc(item.title) + '</button>').join('') + '</div>';
+
+    const shots = s.screens.filter((x) => x.board);
+    if (variant >= shots.length) variant = 0;
+    html += '<h2>' + esc(s.title) + '</h2><div class="where"><span class="sdot" style="background:' + hashColor(s.scope) + '"></span><code>' + esc(s.id) + '</code> · ' + esc(s.file) + ':' + s.line + ' · ' + esc(s.status) + (s.changed ? ' · <b style="color:var(--chg)">CHANGED</b>' : '') + '</div>';
+    html += '<div style="display:flex;gap:6px;margin:8px 0"><button class="pill" id="copy">Copy state for agent</button>' +
+      '<button class="pill" id="stepToggle">' + (mode === 'flow' ? 'Show in Tree' : 'Open in Step Flow') + '</button></div>';
+
+    if (shots.length) {
+      const curShot = shots[variant];
+      html += '<h3><span>Screen Design (' + shots.length + ')</span></h3><div class="tabs">' +
+        shots.map((x, i) => '<button class="pill' + (i === variant ? ' on' : '') + '" data-variant="' + i + '">' + esc(x.id) + '</button>').join('') +
+        (curShot.kind === 'html' ? '<button class="pill' + (light ? ' on' : '') + '" id="light">' + (light ? '☀ Light' : '☾ Dark') + '</button>' : '') + '</div>' +
+        '<div class="phone-wrap">' + (curShot.kind === 'image'
+          ? '<img class="imgshot" src="' + screenURL(curShot) + '" alt="' + esc(curShot.id) + '">'
+          : '<div class="phonebox"><iframe class="phone" id="phone" src="' + screenURL(curShot) + '"></iframe></div>') + '</div>';
+    } else {
+      const vkind = s.screens[0]?.id || 'system';
+      html += '<h3>Surface</h3><div class="sees-box"><span class="meta">Non-visual node (<code>' + esc(vkind) + '</code>)</span></div>';
+    }
+
+    html += '<h3>What the user sees</h3><div class="sees-box">' + code(s.userSees) + '</div>';
+    html += '<h3>Business Rules (' + s.rules.length + ')</h3><ul class="rules">' + s.rules.map((r) => '<li>' + code(r) + '</li>').join('') + '</ul>';
+
+    const out = s.transitions, inc = map.states.flatMap((o) => o.transitions.filter((t) => t.target === s.id).map((t) => ({ ...t, from: o.id })));
+    const btn = (to, t, kind) => {
+      const targetTitle = states.get(to)?.title || to;
+      return '<button class="trans ' + kind + '" data-go="' + esc(to) + '"><div class="trans-top"><b>' + esc(t.trigger) + '</b><span class="dest">' + (kind === 'out' ? '→ ' : '← ') + esc(targetTitle) + '</span></div>' +
+        (t.guard ? '<span class="g">if ' + esc(t.guard) + '</span>' : '') + (t.effect ? '<span class="e">' + esc(t.effect) + '</span>' : '') + '<span class="meta" style="font-size:10.5px">' + esc(to) + '</span></button>';
+    };
+    html += '<h3>Outgoing Branches (' + out.length + ')</h3>' + (out.map((t) => btn(t.target, t, 'out')).join('') || '<p class="meta">none</p>');
+    html += '<h3>Incoming From (' + inc.length + ')</h3>' + (inc.map((t) => btn(t.from, t, 'in')).join('') || '<p class="meta">none</p>');
+
+    const laws = new Map(map.laws.map((l) => [l.id, l]));
+    html += '<h3>Attached Foundation Laws (' + s.laws.length + ')</h3>' + (s.laws.map((id) => {
+      const l = laws.get(id);
+      return l ? '<div class="law' + (l.changed ? ' chg' : '') + '"><b>' + esc(l.title) + '</b> <div class="where">' + esc(l.id) + ' · ' + esc(l.file) + ':' + l.line + '</div><ul class="rules">' + l.rules.map((r) => '<li>' + code(r) + '</li>').join('') + '</ul></div>' : '<div class="law">' + esc(id) + '</div>';
+    }).join('') || '<p class="meta">none</p>');
+
+    side.innerHTML = html;
+    const phone = $('phone');
+    if (phone) phone.addEventListener('load', () => { try { phone.contentDocument.documentElement.classList.toggle('light', light); phone.contentDocument.body.classList.toggle('light', light); } catch {} });
+    $('copy').onclick = () => {
+      const text = [s.file + ':' + s.line, 'State: ' + s.id + ' (' + s.title + ', ' + s.status + ')', 'Screens: ' + s.screens.map((x) => x.id).join(', '), 'Laws: ' + s.laws.join(', '),
+        'User sees: ' + s.userSees, 'Rules:', ...s.rules.map((r) => '- ' + r), 'Transitions:', ...s.transitions.map((t) => '- ' + t.trigger + (t.guard ? ' [' + t.guard + ']' : '') + ' -> ' + t.target + (t.effect ? ' : ' + t.effect : ''))].join('\n');
+      navigator.clipboard.writeText(text).then(() => { $('copy').textContent = 'Copied!'; setTimeout(() => { const b = $('copy'); if (b) b.textContent = 'Copy state for agent'; }, 1200); });
+    };
+    $('stepToggle').onclick = () => { mode = mode === 'flow' ? 'tree' : 'flow'; needsFit = true; render(); };
+  }
+
+  function revealInTree(id) {
+    for (let cur = tree.nodes.get(id)?.parent; cur; cur = tree.nodes.get(cur)?.parent) collapsed.delete(cur);
+  }
+
+  function focus(id) {
+    if (!tree.nodes.has(id)) return;
+    const n = tree.nodes.get(id);
+    if (n.kind === 'hub' && collapsed.has(id)) { collapsed.delete(id); maxAutoDepth = -1; needsFit = true; }
+    selected = id; variant = 0; lawsOpen = false;
+    revealInTree(id);
+    if (scope !== 'all' && n.scope !== scope && id !== 'scope:' + scope) scope = 'all';
+    if (mode === 'flow' && n.kind === 'hub' && n.children[0]) selected = n.children[0];
+    if (mode === 'flow') needsFit = true;
+    syncHash(); render();
+  }
+
+  function render() {
+    if (!map || !tree) return;
+    $('counts').textContent = map.counts.states + ' states · ' + map.counts.laws + ' laws · ' + map.counts.screens + ' screens';
+    const scopeBtns = ['<button class="pill' + (scope === 'all' ? ' on' : '') + '" data-scope="all">All Domains</button>'];
+    for (const sc of tree.scopes) {
+      const n = tree.nodes.get('scope:' + sc);
+      scopeBtns.push('<button class="pill' + (sc === scope ? ' on' : '') + '" data-scope="' + sc + '"><span class="sdot" style="background:' + hashColor(sc) + '"></span>' + esc(prettyScope(sc)) + ' <span style="opacity:.65">' + (n ? n.descendantStates : '') + '</span></button>');
+    }
+    $('scopes').innerHTML = scopeBtns.join('');
+    document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    document.querySelectorAll('#depths button').forEach((b) => b.classList.toggle('on', mode === 'tree' && Number(b.dataset.depth) === maxAutoDepth));
+    $('depths').style.display = mode === 'tree' ? 'inline-flex' : 'none';
+    $('chgBtn').classList.toggle('on', showChanged);
+    $('lawsBtn').classList.toggle('on', lawsOpen);
+    if (mode === 'tree') drawTreeMode(); else drawFlowMode();
+    drawSide();
+  }
+
+  async function load() {
+    const firstLoad = !map;
+    map = await (await fetch('/api/map')).json();
+    tree = buildTree(map);
+    if (firstLoad) {
+      if (!selected) selected = tree.root;
+      const initDepth = params.get('depth') ? Number(params.get('depth')) : (scope === 'all' ? 1 : 99);
+      applyDepthPreset(initDepth);
+      if (scope !== 'all' && !location.hash) {
+        const hub = tree.nodes.get('scope:' + scope);
+        if (hub && hub.children[0]) selected = hub.children[0];
+      }
+      if (!tree.nodes.has(selected)) selected = tree.root;
+      else revealInTree(selected);
+    }
+    render();
+  }
+
+  document.addEventListener('click', (e) => {
+    const foldEl = e.target.closest('[data-fold]');
+    if (foldEl) { e.stopPropagation(); const id = foldEl.dataset.fold; if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id); maxAutoDepth = -1; render(); return; }
+    const modeEl = e.target.closest('[data-mode]');
+    if (modeEl) { mode = modeEl.dataset.mode; needsFit = true; render(); return; }
+    const depthEl = e.target.closest('[data-depth]');
+    if (depthEl) { mode = 'tree'; applyDepthPreset(Number(depthEl.dataset.depth)); render(); return; }
+    const t = e.target.closest('[data-scope],[data-go],[data-variant],[data-node],#light,#lawsBtn,#chgBtn,#fitBtn');
+    if (!t) return;
+    if (t.id === 'fitBtn') { fitCanvas(lastBounds); return; }
+    if (t.dataset.scope) {
+      scope = t.dataset.scope; lawsOpen = false;
+      if (scope === 'all') { applyDepthPreset(1); selected = tree.root; }
+      else { collapsed.clear(); maxAutoDepth = 99; const hub = tree.nodes.get('scope:' + scope); if (hub && hub.children[0]) selected = hub.children[0]; }
+      needsFit = true; syncHash(); render();
+    }
+    else if (t.dataset.go) focus(t.dataset.go);
+    else if (t.dataset.node) focus(t.dataset.node);
+    else if (t.dataset.variant) { variant = Number(t.dataset.variant); drawSide(); }
+    else if (t.id === 'light') { light = !light; drawSide(); }
+    else if (t.id === 'lawsBtn') { lawsOpen = !lawsOpen; render(); }
+    else if (t.id === 'chgBtn') { showChanged = !showChanged; render(); }
+  });
+
+  $('q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); needsFit = true; render(); });
+  const canvas = $('canvas');
+  let drag = null;
+  canvas.addEventListener('mousedown', (e) => { if (e.target.closest('.node,.fold-btn,.hud')) return; drag = { x: e.clientX - pan.x, y: e.clientY - pan.y }; canvas.style.cursor = 'grabbing'; });
+  window.addEventListener('mouseup', () => { drag = null; canvas.style.cursor = 'grab'; });
+  window.addEventListener('mousemove', (e) => { if (!drag) return; pan.x = e.clientX - drag.x; pan.y = e.clientY - drag.y; $('view').setAttribute('transform', 'translate(' + pan.x + ',' + pan.y + ') scale(' + pan.k + ')'); });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.min(2.4, Math.max(0.18, pan.k * Math.exp(-e.deltaY * 0.0016)));
+    pan.x = mx - (mx - pan.x) * (k / pan.k); pan.y = my - (my - pan.y) * (k / pan.k); pan.k = k;
+    $('view').setAttribute('transform', 'translate(' + pan.x + ',' + pan.y + ') scale(' + pan.k + ')');
+  }, { passive: false });
+  window.addEventListener('resize', () => { if (lastBounds) fitCanvas(lastBounds); });
+
+  if (!params.has('noevents')) {
+    const events = new EventSource('/events');
+    events.addEventListener('hello', () => $('live').classList.add('live'));
+    events.addEventListener('reload', () => load());
+    events.onerror = () => $('live').classList.remove('live');
+  }
+  load();
+})();
+</script>
+</body></html>

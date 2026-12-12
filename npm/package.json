@@ -1,0 +1,44 @@
+{
+  "name": "canontree",
+  "version": "0.1.2",
+  "mcpName": "io.github.RoTorEx/canontree",
+  "description": "Turn scoped Markdown business rules and user flows into a CI-verified state graph, stdio MCP server, and interactive screen tree for Claude Code, Codex, and Cursor.",
+  "license": "MIT",
+  "homepage": "https://github.com/RoTorEx/canontree",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RoTorEx/canontree.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/RoTorEx/canontree/issues"
+  },
+  "bin": {
+    "canontree": "bin/canontree.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "canontree",
+    "mcp",
+    "model-context-protocol",
+    "claude-code",
+    "cursor",
+    "codex",
+    "coding-agents",
+    "spec-driven-development",
+    "living-documentation",
+    "state-machine",
+    "business-rules",
+    "user-flows",
+    "mindmap",
+    "markdown"
+  ]
+}

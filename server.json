@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.RoTorEx/canontree",
+  "title": "CanonTree",
+  "description": "Read-only product state graph from scoped Markdown business rules: states, laws, screens, owners.",
+  "version": "0.1.2",
+  "repository": {
+    "url": "https://github.com/RoTorEx/canontree",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/RoTorEx/canontree",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "canontree",
+      "version": "0.1.2",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "canontree",
+      "version": "0.1.2",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}
