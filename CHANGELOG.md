@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-12
+
 ### Changed
 
 - The bundled example is `examples/vet-clinic`, an invented vet clinic website with 6 states, 3 laws and five plain phone-sized screens. `examples/demo.sh` replays two common agent mistakes against a throwaway copy of it.
