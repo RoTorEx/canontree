@@ -153,6 +153,23 @@ fn replace_in(files: &mut [(String, String)], path: &str, from: &str, to: &str) 
 
 pub fn run_self_tests() -> Vec<SelfTestCase> {
     let mut out = Vec::new();
+    // 1. A valid law must retain the link and its base path for the viewer.
+    let mut baseline = base_files();
+    let file = "business/core/basic.md";
+    let rule = "See [entry](../../BUSINESS.md#business).";
+    replace_in(&mut baseline, file, "A rule.", rule);
+    let problems = run_fixture(&baseline, &[]);
+    let parsed = parse_files(&baseline, "business");
+    let preserved = parsed
+        .laws
+        .iter()
+        .any(|law| law.file == file && law.rules.iter().any(|r| r.text == rule));
+    out.push(SelfTestCase {
+        name: "valid fixture preserves law link and declaring contract",
+        ok: problems.is_empty() && preserved,
+        details: format!("link preserved: {preserved}, problems: {problems:?}"),
+    });
+
     let mut expect = |name: &'static str,
                       problems: Vec<crate::model::Problem>,
                       rule: Option<u8>,
@@ -174,14 +191,6 @@ pub fn run_self_tests() -> Vec<SelfTestCase> {
         };
         out.push(SelfTestCase { name, ok, details });
     };
-
-    // 1. Valid baseline
-    expect(
-        "valid fixture passes",
-        run_fixture(&base_files(), &[]),
-        None,
-        "",
-    );
 
     // 2. Orphan state
     {

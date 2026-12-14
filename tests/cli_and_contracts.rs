@@ -333,12 +333,10 @@ fn http_get(addr: &str, path: &str) -> (u16, String) {
     (code, body.to_string())
 }
 
-#[test]
-fn http_server_endpoints_and_path_traversal_guard() {
-    let root = repo_root().join("examples/vet-clinic");
+fn start_server(root: &Path) -> (std::process::Child, String) {
     let mut child = Command::new(bin())
         .args(["serve", "--port", "0", "--root"])
-        .arg(&root)
+        .arg(root)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -357,6 +355,12 @@ fn http_server_endpoints_and_path_traversal_guard() {
         .expect("bound http address")
         .to_string();
 
+    (child, addr)
+}
+
+#[test]
+fn http_server_endpoints_and_path_traversal_guard() {
+    let (mut child, addr) = start_server(&repo_root().join("examples/vet-clinic"));
     let (code_ui, body_ui) = http_get(&addr, "/");
     assert_eq!(code_ui, 200);
     assert!(body_ui.contains("Tree Map") && body_ui.contains("Step Flow"));
@@ -383,6 +387,65 @@ fn http_server_endpoints_and_path_traversal_guard() {
 
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[test]
+fn law_links_resolve_only_declared_project_documents() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("project");
+    fs::create_dir_all(root.join("business/demo")).unwrap();
+    fs::create_dir(root.join("docs")).unwrap();
+    fs::write(root.join("BUSINESS.md"), "# Entry").unwrap();
+    fs::write(root.join("docs/A B.md"), "# First Steps\n<b>literal</b>\n").unwrap();
+    fs::write(root.join("docs/other.md"), "unlisted").unwrap();
+    fs::write(tmp.path().join("outside.md"), "outside").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(tmp.path().join("outside.md"), root.join("docs/escape.md")).unwrap();
+    fs::write(
+        root.join("business/demo/law.md"),
+        r#"---
+scope: demo
+owns_code:
+  - BUSINESS.md
+---
+
+## Notes
+## Law: `demo.links`
+- **Title:** Links
+- **Rules:**
+  - [Guide](../../docs/A%20B.md#first-steps) [Section](#notes) [Line](../../BUSINESS.md#L1)
+  - [Missing](missing.md) [Broken](#unknown) [External](https://example.org)
+  - [Outside](../../../outside.md) [Symlink](../../docs/escape.md)
+  - [Unsafe](javascript:bad) [Absolute](/BUSINESS.md) `[Literal](../../docs/other.md)`
+"#,
+    )
+    .unwrap();
+    let (mut child, addr) = start_server(&root);
+    let get = |target: &str| http_get(&addr, &format!("/law-document/demo.links/{target}"));
+    let (status, doc) = get("..%2F..%2Fdocs%2FA%2520B.md%23first-steps");
+    let section = get("%23notes");
+    let line = get("..%2F..%2FBUSINESS.md%23L1");
+    let rejected = [
+        "missing.md",
+        "%23unknown",
+        "javascript%3Abad",
+        "%2FBUSINESS.md",
+        "..%2F..%2F..%2Foutside.md",
+        "..%2F..%2Fdocs%2Fescape.md",
+        "..%2F..%2Fdocs%2Fother.md",
+    ]
+    .map(|target| (target, get(target).0));
+    let _ = child.kill();
+    let _ = child.wait();
+    assert_eq!(status, 200);
+    assert!(doc.contains(r#"id="first-steps""#));
+    assert!(doc.contains("&lt;b&gt;literal&lt;/b&gt;"));
+    assert_eq!(section.0, 200);
+    assert!(section.1.contains(r#"id="notes""#));
+    assert_eq!(line.0, 200);
+    for (target, status) in rejected {
+        assert_eq!(status, 404, "{target}");
+    }
 }
 
 #[allow(dead_code)]
