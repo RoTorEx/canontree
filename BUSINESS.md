@@ -18,6 +18,9 @@ live dark interactive **Tree Map + Step Flow** visual control window.
 ## Law: `app.single-source`
 - **Title:** Scoped Markdown contracts are the single product truth
 - **Rules:**
+  - Even if CanonTree has never been installed, the Markdown documents must form a connected, readable tree. A person or coding agent starting at `BUSINESS.md` must be able to follow each rule dependency and state transition using only the source files.
+  - Keep each transition's trigger, condition, destination and effect in the text. When the destination is a separate document, a plain relative path such as `../home/undo.md` is sufficient to locate it.
+  - CanonTree visualizes the relationships already present in Markdown. Reading and navigating the contracts must require no generated documentation, graph metadata or running service.
   - Every product state, user-visible rule, screen binding, and allowed state transition lives in `BUSINESS.md` or `business/<scope>/*.md`.
   - Every scoped contract declares `owns_code` front matter naming the files or directories it governs so coding agents load only the touched domain slice instead of scanning the entire specification.
 
